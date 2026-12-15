@@ -2,7 +2,7 @@
 title: Paddy Harvest, Language Harvest
 summary: A call home at harvest time, and what machines in the paddy fields say about machines in our work.
 tags: [nepal, farming, technology]
-date: 2026-12-15
+date: 2026-11-14
 ---
 I am a proud son of farmer parents.
 I think two out of every three Nepalese people you meet will claim that their parents are farmers in one way or another, because the idea of growing our own crops and being able to provide for ourselves is still prevalent in Nepali households.

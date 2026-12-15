@@ -17,7 +17,7 @@ links:
 
 I'm a student researcher working at the intersection of CFD, physics, and machine learning, building hybrid models that predict full flow fields while staying faithful to the underlying PDEs and numerical methods.
 
-- **Affiliation:** POSTECH
+- **Affiliation:** [POSTECH](https://www.postech.ac.kr/)
 - **Program:** Ph.D. student
 - **Supervisor:** Prof. Joongoo Jeon
 - **Laboratory:** [NINE Lab](https://ninelab.postech.ac.kr/)
