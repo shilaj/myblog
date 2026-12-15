@@ -1,0 +1,31 @@
+---
+// One page per heading (content/<folder>/). How it looks depends on `layout:` in its _index.md.
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import CardGrid from '../../components/CardGrid.astro';
+import CitationList from '../../components/CitationList.astro';
+import { getItems, getSections, type Section } from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await getSections()).map((section) => ({ params: { section: section.id }, props: { section } }));
+}
+
+const { section } = Astro.props as { section: Section };
+const { layout, title, description } = section.data;
+const items = await getItems(section.id);
+const { Content } = await render(section);
+---
+<Base title={title} description={description}>
+  <header class="page-head">
+    <h1>{title}</h1>
+    {description && <p class="lede">{description}</p>}
+  </header>
+
+  {section.body?.trim() && <div class="prose page-body"><Content /></div>}
+
+  {layout === 'posts' && <PostList items={items} />}
+  {layout === 'cards' && <CardGrid items={items} />}
+  {layout === 'list' && <CitationList items={items} />}
+  {layout !== 'page' && items.length === 0 && <p class="muted">Nothing here yet.</p>}
+</Base>

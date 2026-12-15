@@ -1,0 +1,17 @@
+---
+import { getEntry } from 'astro:content';
+import Icon from './Icon.astro';
+const about = await getEntry('about', 'en');
+const links = about?.data.links ?? {};
+---
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p>© {new Date().getFullYear()} {about?.data.name ?? 'Shilaj Baral'} · Pohang, Korea</p>
+    <div class="socials">
+      {Object.entries(links).map(([name, url]) => (
+        <a href={url} aria-label={name} title={name} rel="me noopener" target={url.startsWith('mailto:') ? undefined : '_blank'}><Icon name={name} size={16} /></a>
+      ))}
+      <a href="/rss.xml" aria-label="RSS feed" title="RSS feed"><Icon name="rss" size={16} /></a>
+    </div>
+  </div>
+</footer>

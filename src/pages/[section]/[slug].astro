@@ -1,0 +1,58 @@
+---
+// One page per item in "posts" and "cards" headings (a blog post, a poem, a project...).
+import { render } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Media from '../../components/Media.astro';
+import Icon from '../../components/Icon.astro';
+import { formatDate, getItems, itemUrl, getSections, hasOwnPage, readingTime, sectionOf, slugOf, type Item, type Section } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const sections = (await getSections()).filter(hasOwnPage);
+  const items = await getItems();
+  return sections.flatMap((section) => {
+    const list = items.filter((i) => sectionOf(i) === section.id);
+    return list.map((item, n) => ({
+      params: { section: section.id, slug: slugOf(item) },
+      props: { item, section, newer: list[n - 1], older: list[n + 1] },
+    }));
+  });
+}
+
+const { item, section, newer, older } = Astro.props as { item: Item; section: Section; newer?: Item; older?: Item };
+const { Content } = await render(item);
+const d = item.data;
+const isPoem = section.data.keepLineBreaks;
+// Small JPEG for link previews (social media), instead of shipping the full-size original.
+const ogImage = d.cover ? (await getImage({ src: d.cover, width: 1200, format: 'jpeg', quality: 75 })).src : undefined;
+---
+<Base title={d.title} description={d.summary ?? section.data.description} image={ogImage}>
+  <article class:list={['article', { poem: isPoem }]}>
+    <a class="back" href={`/${section.id}/`}>← {section.data.title}</a>
+    <header class="article-head">
+      <h1>{d.title}</h1>
+      {d.summary && <p class="lede">{d.summary}</p>}
+      <p class="meta">
+        {d.date && <time datetime={d.date.toISOString()}>{formatDate(d.date, section.data.layout === 'cards' ? 'month' : 'day')}</time>}
+        {section.data.layout === 'posts' && !isPoem && <span>{readingTime(item.body)} min read</span>}
+        {d.tags.map((t) => <span class="chip">{t}</span>)}
+      </p>
+      {(d.link || d.code) && (
+        <p class="cite-links">
+          {d.link && <a href={d.link} target={d.link.startsWith('/') ? undefined : '_blank'} rel="noopener"><Icon name="link" size={14} /> {d.link.startsWith('/') ? 'Open' : 'Paper / website'}</a>}
+          {d.code && <a href={d.code} target="_blank" rel="noopener"><Icon name="github" size={14} /> Code</a>}
+        </p>
+      )}
+    </header>
+
+    {d.video && <Media src={d.video} title={d.title} />}
+    {!d.video && d.cover && section.data.layout === 'cards' && <Image class="cover" src={d.cover} alt="" width={960} quality={75} />}
+
+    <div class="prose"><Content /></div>
+
+    <nav class="pager" aria-label="More">
+      {newer ? <a href={itemUrl(newer)}><small>Newer</small>{newer.data.title}</a> : <span></span>}
+      {older ? <a href={itemUrl(older)} class="older"><small>Older</small>{older.data.title}</a> : <span></span>}
+    </nav>
+  </article>
+</Base>

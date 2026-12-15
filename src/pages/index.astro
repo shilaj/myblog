@@ -1,0 +1,123 @@
+---
+// Home page. Text comes from content/about*.md; the lists fill themselves from the other folders.
+import { getCollection, getEntry, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import FlowField from '../components/FlowField.astro';
+import Icon from '../components/Icon.astro';
+import Media from '../components/Media.astro';
+import PostList from '../components/PostList.astro';
+import CitationList from '../components/CitationList.astro';
+import { getItems, getSections, hasOwnPage, itemUrl, sectionOf } from '../lib/content';
+
+const about = (await getEntry('about', 'en'))!;
+const me = about.data;
+const langNames: Record<string, string> = { en: 'EN', ne: 'नेपाली', ko: '한국어' };
+const bios = (await getCollection('about')).sort((a, b) => (a.id === 'en' ? -1 : b.id === 'en' ? 1 : a.id.localeCompare(b.id)));
+const bioViews = await Promise.all(bios.map(async (b) => ({ id: b.id, data: b.data, Content: (await render(b)).Content })));
+
+const sections = await getSections();
+const all = await getItems();
+// Featured items need a page of their own, so only "posts" and "cards" headings qualify.
+const pageSections = new Set(sections.filter(hasOwnPage).map((s) => s.id));
+const featured = all.filter((i) => i.data.featured && pageSections.has(sectionOf(i)));
+// "Recent publications" = the first citation-list heading in the menu (Publications).
+const pubSection = sections.find((s) => s.data.layout === 'list');
+const publications = pubSection ? (await getItems(pubSection.id)).slice(0, 3) : [];
+const postSections = new Set(sections.filter((s) => s.data.layout === 'posts').map((s) => s.id));
+const writing = all.filter((i) => postSections.has(sectionOf(i))).slice(0, 4);
+
+// Every image in content/media/collaborators/ shows up in the "Collaborating institutions" strip.
+const logos = Object.entries(
+  import.meta.glob<{ default: ImageMetadata }>('/content/media/collaborators/*.{png,jpg,jpeg,webp,svg}', { eager: true }),
+).map(([path, mod]) => ({ src: mod.default, name: path.split('/').pop()!.replace(/\.\w+$/, '').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) }));
+---
+<Base>
+  <section class="hero">
+    <FlowField />
+    <div class="hero-inner">
+      {me.photo && (
+        <div class="portrait">
+          <Image src={me.photo} alt={me.name ?? ''} width={360} height={360} fit="cover" position="top" quality={75} loading="eager" />
+        </div>
+      )}
+      <div class="hero-text">
+        <p class="eyebrow">{me.role}</p>
+        <h1 class="hero-name">{me.name}</h1>
+        {me.status && <p class="status"><span class="dot" aria-hidden="true"></span>{me.status}</p>}
+
+        {bioViews.length > 1 && (
+          <div class="lang-switch" role="group" aria-label="Language">
+            {bioViews.map((b) => <button type="button" data-lang={b.id} aria-pressed={b.id === 'en' ? 'true' : 'false'}>{langNames[b.id] ?? b.id}</button>)}
+          </div>
+        )}
+        {bioViews.map(({ id, data, Content }) => (
+          <div class="bio" data-bio={id} lang={id} hidden={id !== 'en'}>
+            <p class="headline">{data.headline}</p>
+            {data.summary && <p class="lede">{data.summary}</p>}
+            <div class="prose"><Content /></div>
+          </div>
+        ))}
+
+        <div class="hero-actions">
+          {me.cv && <a class="btn btn-primary" href={me.cv}>CV</a>}
+          {pubSection && <a class="btn" href={`/${pubSection.id}/`}>{pubSection.data.title}</a>}
+          <div class="socials">
+            {Object.entries(me.links).map(([name, url]) => (
+              <a href={url} aria-label={name} title={name} rel="me noopener" target={url.startsWith('mailto:') ? undefined : '_blank'}><Icon name={name} /></a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {featured.map((item) => (
+    <section class="block">
+      <p class="eyebrow">Research highlight</p>
+      <div class="feature">
+        {item.data.video && <Media src={item.data.video} title={item.data.title} />}
+        <div>
+          <h2><a href={itemUrl(item)}>{item.data.title}</a></h2>
+          {item.data.summary && <p class="lede">{item.data.summary}</p>}
+          <p><a class="more" href={itemUrl(item)}>How it works →</a></p>
+        </div>
+      </div>
+    </section>
+  ))}
+
+  {pubSection && publications.length > 0 && (
+    <section class="block">
+      <div class="block-head"><h2>Recent {pubSection.data.title.toLowerCase()}</h2><a class="more" href={`/${pubSection.id}/`}>All {pubSection.data.title.toLowerCase()} →</a></div>
+      <CitationList items={publications} me={me.name} grouped={false} />
+    </section>
+  )}
+
+  {writing.length > 0 && (
+    <section class="block">
+      <div class="block-head"><h2>Latest writing</h2><span class="more">{[...postSections].map((id, n) => <>{n > 0 && ' · '}<a href={`/${id}/`}>{sections.find((s) => s.id === id)?.data.title}</a></>)}</span></div>
+      <PostList items={writing} showSection />
+    </section>
+  )}
+
+  {logos.length > 0 && (
+    <section class="block">
+      <div class="block-head"><h2>Collaborating institutions</h2></div>
+      <div class="logos">
+        {logos.map((l) => <Image src={l.src} alt={l.name} height={128} quality={80} />)}
+      </div>
+    </section>
+  )}
+</Base>
+
+<script>
+  // EN / नेपाली / 한국어 switch for the bio. Remembers the choice in this browser.
+  const show = (lang: string) => {
+    if (!document.querySelector(`[data-bio="${lang}"]`)) lang = 'en';
+    document.querySelectorAll<HTMLElement>('[data-bio]').forEach((el) => (el.hidden = el.dataset.bio !== lang));
+    document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.lang === lang)));
+    try { localStorage.setItem('lang', lang); } catch {}
+  };
+  document.querySelectorAll<HTMLElement>('[data-lang]').forEach((b) => b.addEventListener('click', () => show(b.dataset.lang!)));
+  try { const saved = localStorage.getItem('lang'); if (saved) show(saved); } catch {}
+</script>

@@ -1,0 +1,40 @@
+---
+// Top menu. Headings come straight from the folders in content/.
+import { getSections } from '../lib/content';
+import Icon from './Icon.astro';
+
+const sections = await getSections();
+const here = Astro.url.pathname;
+const isActive = (id: string) => here === `/${id}/` || here.startsWith(`/${id}/`);
+---
+<header class="topbar">
+  <nav class="wrap nav" aria-label="Main">
+    <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">SB</span>Shilaj Baral</a>
+    <button class="menu-button" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <ul id="menu" class="menu">
+      {sections.map((s) => (
+        <li><a href={`/${s.id}/`} aria-current={isActive(s.id) ? 'page' : undefined}>{s.data.title}</a></li>
+      ))}
+    </ul>
+    <button class="theme-toggle" type="button" aria-label="Switch light or dark theme">
+      <span class="icon-sun"><Icon name="sun" /></span><span class="icon-moon"><Icon name="moon" /></span>
+    </button>
+  </nav>
+</header>
+
+<script>
+  // Light/dark switch: remembers the choice in this browser.
+  const root = document.documentElement;
+  document.querySelector('.theme-toggle')?.addEventListener('click', () => {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+  });
+  // Phone menu (☰): open and close.
+  const button = document.querySelector('.menu-button');
+  button?.addEventListener('click', () => {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    document.getElementById('menu')?.classList.toggle('open', open);
+  });
+</script>

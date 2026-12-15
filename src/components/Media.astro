@@ -1,0 +1,18 @@
+---
+// Shows a video from `video:` in frontmatter: a YouTube link becomes an embed, anything else a <video>.
+interface Props { src: string; title: string; poster?: string }
+const { src, title, poster } = Astro.props;
+const yt = src.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/)?.[1];
+---
+<figure class="media">
+  {yt
+    ? <iframe src={`https://www.youtube-nocookie.com/embed/${yt}`} title={title} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    : <video src={src} poster={poster} autoplay muted loop playsinline controls preload="metadata" aria-label={title}></video>}
+</figure>
+
+<script>
+  // Respect "reduce motion": no autoplay for visitors who asked their system for less movement.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLVideoElement>('.media video').forEach((v) => v.pause());
+  }
+</script>

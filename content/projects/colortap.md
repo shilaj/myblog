@@ -1,11 +1,14 @@
 ---
-title: "colorTap"
-date: 2024-02-10
-summary: "A tap game."
-tags: ["WebGL", "Music", "Game"]
-image: "/projects/colortap.png"
-link: "/experiments/colortap/"
-repo: "https://github.com/shilaj/colortap"
-embedPath: "/experiments/colortap/index.html"
+title: colorTap
+summary: A fast colour-matching tap game that tests your reflexes and attention.
+date: 2023-11
+cover: ./images/colortap.png
+link: /experiments/colortap/
+code: https://github.com/shilaj/colorTap
+tags: [Game, JavaScript]
 ---
 
+Tap the tile whose colour matches the word - before the timer runs out.
+It gets faster the longer you survive.
+
+[▶ Play colorTap in your browser](/experiments/colortap/)

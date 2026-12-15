@@ -1,0 +1,21 @@
+---
+// Dated list (blog, poems). Each row links to the item's own page.
+import { formatDate, getSections, itemUrl, sectionOf, type Item } from '../lib/content';
+interface Props { items: Item[]; showSection?: boolean }
+const titles = Object.fromEntries((await getSections()).map((s) => [s.id, s.data.title]));
+const { items, showSection = false } = Astro.props;
+---
+<ol class="post-list">
+  {items.map((item) => (
+    <li>
+      <a href={itemUrl(item)} class="post-row">
+        <span class="post-date">{item.data.date ? formatDate(item.data.date) : ''}</span>
+        <span class="post-text">
+          <span class="post-title">{item.data.title}</span>
+          {item.data.summary && <span class="post-summary">{item.data.summary}</span>}
+        </span>
+        {showSection && <span class="chip">{titles[sectionOf(item)]}</span>}
+      </a>
+    </li>
+  ))}
+</ol>

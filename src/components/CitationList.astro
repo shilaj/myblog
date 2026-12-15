@@ -1,0 +1,55 @@
+---
+// Citation-style list (publications, talks), grouped by year. Your own name is bolded.
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import { formatDate, type Item } from '../lib/content';
+import Icon from './Icon.astro';
+interface Props { items: Item[]; me?: string; grouped?: boolean }
+const { items, me = 'Shilaj Baral', grouped = true } = Astro.props;
+
+const groups = new Map<string, Item[]>();
+for (const item of items) {
+  const key = grouped ? (item.data.date ? String(item.data.date.getUTCFullYear()) : 'Other') : '';
+  groups.set(key, [...(groups.get(key) ?? []), item]);
+}
+// Your name is bolded wherever it appears in the author list.
+// Names the main link after what it points to.
+const linkLabel = (url: string) => (url.includes('doi.org') ? 'Paper' : /\.pdf($|\?)/i.test(url) ? 'PDF' : 'Website');
+const splitName = (authors: string) => authors.split(me);
+const rendered = await Promise.all(items.map(async (i) => [i.id, i.body?.trim() ? (await render(i)).Content : null] as const));
+const bodies = new Map(rendered);
+---
+{[...groups].map(([year, list]) => (
+  <section class:list={['cite-group', { 'by-year': year }]}>
+    {year && <h2 class="cite-year">{year}</h2>}
+    <ol class="cite-list">
+      {list.map((item) => {
+        const Body = bodies.get(item.id);
+        return (
+          <li class="cite">
+            <p class="cite-title">
+              {item.data.link ? <a href={item.data.link} target="_blank" rel="noopener">{item.data.title}</a> : item.data.title}
+            </p>
+            {item.data.cover && (
+              <a class="cite-cover" href={item.data.link ?? item.data.cover.src} target="_blank" rel="noopener">
+                <Image src={item.data.cover} alt={`${item.data.title}: preview`} width={720} quality={75} />
+              </a>
+            )}
+            {item.data.authors && <p class="cite-authors">{splitName(item.data.authors).map((part, n) => <>{n > 0 && <strong>{me}</strong>}{part}</>)}</p>}
+            <p class="cite-venue">
+              {item.data.venue}
+              {item.data.date && <span> · {formatDate(item.data.date, 'month')}</span>}
+            </p>
+            <div class="cite-links">
+              {item.data.badges.map((b) => <span class="chip">{b}</span>)}
+              {item.data.link && <a href={item.data.link} target="_blank" rel="noopener"><Icon name="doc" size={14} /> {linkLabel(item.data.link)}</a>}
+              {item.data.preprint && <a href={item.data.preprint} target="_blank" rel="noopener"><Icon name="doc" size={14} /> Preprint</a>}
+              {item.data.code && <a href={item.data.code} target="_blank" rel="noopener"><Icon name="github" size={14} /> Code</a>}
+            </div>
+            {Body && <div class="cite-note prose"><Body /></div>}
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+))}
