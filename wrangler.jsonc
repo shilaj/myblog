@@ -1,5 +1,5 @@
-// Settings for Cloudflare (Workers static assets), used only after you connect the repo there.
-// See README.md -> "Moving to Cloudflare".
+// Cloudflare Workers settings: on every push to main, Cloudflare runs `npm run build`
+// and serves the dist/ folder at shilaj.com.np.
 {
   "name": "shilaj-site",
   "compatibility_date": "2026-12-01",
