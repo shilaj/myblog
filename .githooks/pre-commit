@@ -1,0 +1,5 @@
+#!/bin/sh
+# Rebuilds README.md from content/ before every commit, so the GitHub front page matches the site.
+# Turned on by `npm install` (the "prepare" script sets core.hooksPath to .githooks).
+command -v node >/dev/null 2>&1 || exit 0
+node scripts/readme.mjs && git add README.md
